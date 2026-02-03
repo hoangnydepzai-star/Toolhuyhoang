@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>SOI SICBO SUNWIN – VIP</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+:root{--c:#00ffd5;--bg:#0f1220;--box:#151a33}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(180deg,#0b0f2a,#0f1220);color:#fff;
+font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial;
+display:flex;justify-content:center;align-items:center;min-height:100vh}
+.box{width:380px;max-width:94vw;background:var(--box);padding:18px;border-radius:14px}
+h1{margin:6px 0 12px;text-align:center;color:var(--c)}
+input,textarea,button{width:100%;padding:12px;margin-top:10px;border-radius:10px;border:none;font-size:15px}
+textarea{min-height:90px}
+button{background:var(--c);color:#000;font-weight:900}
+.badge{display:inline-block;padding:6px 10px;border-radius:999px;background:#0d1025;font-size:12px;margin-right:6px}
+.result{margin-top:12px;padding:14px;border-radius:10px;background:#0d1025}
+.sub{font-size:12px;color:#aaa;text-align:center;margin-top:6px}
+.hide{display:none}
+</style>
+</head>
+
+<body>
+<div class="box">
+
+<h1>🎲 SOI SICBO SUNWIN – VIP</h1>
+
+<!-- LOGIN -->
+<div id="login">
+  <input id="keyInput" placeholder="Nhập KEY VIP / ADMIN">
+  <button onclick="checkKey()">MỞ TOOL</button>
+  <div class="sub" id="keyStatus"></div>
+</div>
+
+<!-- TOOL -->
+<div id="tool" class="hide">
+  <div>
+    <span class="badge" id="roleBadge">VIP</span>
+  </div>
+
+  <textarea id="historyInput"
+    placeholder="Nhập lịch sử (ví dụ):&#10;T X T T X X T&#10;hoặc: 11 9 14 8 10"></textarea>
+
+  <button onclick="analyze()">SOI CẦU</button>
+
+  <div class="result" id="out">📊 Nhập lịch sử để phân tích</div>
+
+  <button style="margin-top:12px;background:#ff5555;color:#fff"
+    onclick="logout()">❌ Thoát</button>
+
+  <div class="sub">VIP • NO RANDOM • Chỉ hỗ trợ quyết định</div>
+</div>
+
+</div>
+
+<script>
+// ================= CONFIG =================
+const ADMIN_KEY = "abcfahh20113824";
+const VIP_KEY   = "vip123";
+
+// ================= AUTH =================
+if(localStorage.getItem("vip_key")){
+  showTool();
+}
+function checkKey(){
+  const k=document.getElementById("keyInput").value.trim();
+  if(k===ADMIN_KEY || k===VIP_KEY){
+    localStorage.setItem("vip_key",k);
+    showTool();
+  }else{
+    document.getElementById("keyStatus").innerText="❌ KEY KHÔNG HỢP LỆ";
+  }
+}
+function showTool(){
+  document.getElementById("login").classList.add("hide");
+  document.getElementById("tool").classList.remove("hide");
+  document.getElementById("roleBadge").innerText =
+    localStorage.getItem("vip_key")===ADMIN_KEY ? "ADMIN" : "VIP";
+}
+function logout(){
+  localStorage.removeItem("vip_key");
+  location.reload();
+}
+
+// ================= CORE SOI SICBO =================
+function analyze(){
+  const raw=document.getElementById("historyInput").value.trim().toUpperCase();
+  const out=document.getElementById("out");
+  if(!raw){ out.innerHTML="❌ Chưa có dữ liệu"; return; }
+
+  let seq=[];
+  raw.split(/[\s,]+/).forEach(x=>{
+    if(x==="T"||x==="TÀI") seq.push(1);
+    else if(x==="X"||x==="XỈU") seq.push(0);
+    else if(!isNaN(x)){
+      const n=parseInt(x,10);
+      seq.push(n>=11?1:0);
+    }
+  });
+  if(seq.length<5){ out.innerHTML="❌ Ít dữ liệu (>=5 phiên)"; return; }
+
+  const N=seq.length;
+  const tai=seq.filter(x=>x===1).length;
+  const xiu=N-tai;
+
+  // entropy
+  const p=tai/N, q=xiu/N;
+  const entropy=-(p? p*Math.log2(p):0)-(q? q*Math.log2(q):0);
+
+  // bias
+  const bias=Math.abs(tai-xiu)/N;
+
+  // quyết định
+  let decision="BỎ";
+  let confidence=Math.round(50 + bias*50);
+
+  if(entropy<0.9 && bias>0.15){
+    decision = tai>xiu ? "TÀI" : "XỈU";
+  }
+
+  let status="⚠️ CẦU LOẠN";
+  if(entropy<0.9) status="🔥 CẦU ỔN";
+  if(entropy<0.7) status="🔥🔥 CẦU RẤT ỔN";
+
+  out.innerHTML=`
+    <div>📊 Số phiên: <b>${N}</b></div>
+    <div>🎲 Tài: <b>${tai}</b> | Xỉu: <b>${xiu}</b></div>
+    <div>🌡️ Entropy: <b>${entropy.toFixed(2)}</b></div>
+    <div>⚖️ Bias: <b>${(bias*100).toFixed(1)}%</b></div>
+    <hr>
+    <div>🎯 Khuyến nghị: <b style="color:#00ffd5">${decision}</b></div>
+    <div>📈 Xác suất ước tính: <b>${confidence}%</b></div>
+    <div>🧠 Trạng thái: <b>${status}</b></div>
+  `;
+}
+</script>
+</body>
+</html>
